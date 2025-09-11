@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Inventario - Sistema de Alquiler{% endblock %}
+
+{% block content %}
+<h2><i class="fas fa-warehouse me-2"></i>Gestión de Inventario</h2>
+
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ stock_disponible }}</h3>
+                <p class="mb-0">Bicicletas Disponibles</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ stock_total }}</h3>
+                <p class="mb-0">Stock Total</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ stock_total - stock_disponible }}</h3>
+                <p class="mb-0">Bicicletas Alquiladas</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Actualizar Stock</h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('actualizar_stock') }}">
+            <div class="row align-items-end">
+                <div class="col-md-8">
+                    <label for="nuevo_stock" class="form-label">Nuevo Stock Total</label>
+                    <input type="number" class="form-control" id="nuevo_stock" name="nuevo_stock" 
+                           value="{{ stock_total }}" min="{{ stock_total - stock_disponible }}" required>
+                    <div class="form-text">
+                        Mínimo permitido: {{ stock_total - stock_disponible }} 
+                        (no se puede reducir por debajo de las bicis alquiladas)
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-save me-2"></i>Actualizar Stock
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if alquileres_activos %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Detalle de Alquileres Activos</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Cliente</th>
+                        <th>Tipo</th>
+                        <th>Cantidad</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alquiler, cliente in alquileres_activos %}
+                    <tr>
+                        <td>{{ alquiler.id }}</td>
+                        <td>{{ cliente.nombre }} {{ cliente.apellidos }}</td>
+                        <td>{{ alquiler.tipo_alquiler.title() }}</td>
+                        <td>{{ alquiler.cantidad_bicis }}</td>
+                        <td>
+                            {% if alquiler.fecha_inicio %}
+                                {{ alquiler.fecha_inicio[:10] }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list me-2"></i>Alquileres Activos</h5>
+    </div>
+    <div class="card-body text-center">
+        <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+        <h5 class="text-muted">Todas las bicicletas están disponibles</h5>
+        <p class="text-muted">No hay alquileres activos en este momento</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Clientes - Sistema de Alquiler{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-users me-2"></i>Gestión de Clientes</h2>
+    <a href="{{ url_for('nuevo_cliente') }}" class="btn btn-success">
+        <i class="fas fa-plus me-2"></i>Nuevo Cliente
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Lista de Clientes Registrados</h5>
+    </div>
+    <div class="card-body">
+        {% if clientes %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>DNI</th>
+                        <th>Email</th>
+                        <th>Teléfono</th>
+                        <th>Fecha Registro</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cliente in clientes %}
+                    <tr>
+                        <td><span class="badge bg-primary">{{ cliente.id }}</span></td>
+                        <td>{{ cliente.nombre }} {{ cliente.apellidos }}</td>
+                        <td>{{ cliente.dni }}</td>
+                        <td>{{ cliente.email or 'N/A' }}</td>
+                        <td>{{ cliente.telefono or 'N/A' }}</td>
+                        <td>
+                            {% if cliente.fecha_registro %}
+                                {{ cliente.fecha_registro[:10] }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('editar_cliente', cliente_id=cliente.id) }}" 
+                               class="btn btn-sm btn-primary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No hay clientes registrados</h5>
+            <p class="text-muted">Comienza registrando tu primer cliente</p>
+            <a href="{{ url_for('nuevo_cliente') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Registrar Primer Cliente
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

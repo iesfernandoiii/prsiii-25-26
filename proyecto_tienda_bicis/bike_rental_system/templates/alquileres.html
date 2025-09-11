@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Alquileres Activos - Sistema de Alquiler{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-calendar-check me-2"></i>Alquileres Activos</h2>
+    <a href="{{ url_for('nuevo_alquiler') }}" class="btn btn-success">
+        <i class="fas fa-plus me-2"></i>Nuevo Alquiler
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Lista de Alquileres en Curso</h5>
+    </div>
+    <div class="card-body">
+        {% if alquileres %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Cliente</th>
+                        <th>Tipo</th>
+                        <th>Cantidad</th>
+                        <th>Precio</th>
+                        <th>Fecha Inicio</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for alquiler, cliente in alquileres %}
+                    <tr>
+                        <td><span class="badge bg-primary">{{ alquiler.id }}</span></td>
+                        <td>
+                            <strong>{{ cliente.nombre }} {{ cliente.apellidos }}</strong><br>
+                            <small class="text-muted">{{ cliente.dni }}</small>
+                        </td>
+                        <td>
+                            <span class="badge 
+                                {% if alquiler.tipo_alquiler == 'hora' %}bg-info{% endif %}
+                                {% if alquiler.tipo_alquiler == 'dia' %}bg-success{% endif %}
+                                {% if alquiler.tipo_alquiler == 'semana' %}bg-warning{% endif %}">
+                                {{ alquiler.tipo_alquiler.title() }}
+                            </span>
+                            {% if alquiler.es_familiar %}
+                                <span class="badge bg-secondary">Familiar</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ alquiler.cantidad_bicis }} bicis</td>
+                        <td>
+                            {% if alquiler.descuento_aplicado > 0 %}
+                                <del class="text-muted">{{ "%.2f"|format(alquiler.precio_unitario * alquiler.cantidad_bicis) }}€</del><br>
+                                <strong class="text-success">{{ "%.2f"|format(alquiler.precio_total) }}€</strong>
+                            {% else %}
+                                <strong>{{ "%.2f"|format(alquiler.precio_total) }}€</strong>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if alquiler.fecha_inicio %}
+                                {{ alquiler.fecha_inicio[:16].replace('T', ' ') }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-success">{{ alquiler.estado.title() }}</span>
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('devolver_alquiler', alquiler_id=alquiler.id) }}" 
+                                  style="display: inline;" onsubmit="return confirm('¿Confirmar devolución?')">
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    <i class="fas fa-undo"></i> Devolver
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No hay alquileres activos</h5>
+            <p class="text-muted">Todos los alquileres han sido devueltos</p>
+            <a href="{{ url_for('nuevo_alquiler') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Crear Primer Alquiler
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

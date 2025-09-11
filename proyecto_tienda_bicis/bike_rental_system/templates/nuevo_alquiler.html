@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Nuevo Alquiler - Sistema de Alquiler{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-plus me-2"></i>Crear Nuevo Alquiler</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="alquilerForm">
+                    <div class="mb-3">
+                        <label for="cliente_id" class="form-label">Cliente *</label>
+                        <select class="form-select" id="cliente_id" name="cliente_id" required>
+                            <option value="">Seleccionar cliente...</option>
+                            {% for cliente in clientes %}
+                            <option value="{{ cliente.id }}">
+                                {{ cliente.nombre }} {{ cliente.apellidos }} - {{ cliente.dni }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        {% if not clientes %}
+                        <div class="form-text text-danger">
+                            No hay clientes registrados. 
+                            <a href="{{ url_for('nuevo_cliente') }}">Registrar cliente</a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="tipo_alquiler" class="form-label">Tipo de Alquiler *</label>
+                            <select class="form-select" id="tipo_alquiler" name="tipo_alquiler" required>
+                                <option value="">Seleccionar tipo...</option>
+                                <option value="hora">Por Hora ({{ precios.hora }}€/hora)</option>
+                                <option value="dia">Por Día ({{ precios.dia }}€/día)</option>
+                                <option value="semana">Por Semana ({{ precios.semana }}€/semana)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="cantidad_bicis" class="form-label">Cantidad de Bicicletas *</label>
+                            <input type="number" class="form-control" id="cantidad_bicis" name="cantidad_bicis" 
+                                   min="1" max="{{ stock_disponible }}" required>
+                            <div class="form-text">Disponible: {{ stock_disponible }} bicicletas</div>
+                        </div>
+                    </div>
+                    
+                    {% if stock_disponible == 0 %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        No hay bicicletas disponibles en este momento.
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="es_familiar" name="es_familiar">
+                            <label class="form-check-label" for="es_familiar">
+                                <strong>Alquiler Familiar</strong> (30% descuento, 3-5 bicicletas)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="card bg-light mb-3" id="resumen_precio" style="display: none;">
+                        <div class="card-body">
+                            <h6>Resumen del Precio:</h6>
+                            <div id="detalles_precio"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('listar_alquileres') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Volver
+                        </a>
+                        <button type="submit" class="btn btn-primary" {% if stock_disponible == 0 or not clientes %}disabled{% endif %}>
+                            <i class="fas fa-bicycle me-2"></i>Crear Alquiler
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tipoSelect = document.getElementById('tipo_alquiler');
+    const cantidadInput = document.getElementById('cantidad_bicis');
+    const familiarCheck = document.getElementById('es_familiar');
+    const resumenDiv = document.getElementById('resumen_precio');
+    const detallesDiv = document.getElementById('detalles_precio');
+
+    function actualizarPrecio() {
+        const tipo = tipoSelect.value;
+        const cantidad = parseInt(cantidadInput.value) || 0;
+        const esFamiliar = familiarCheck.checked;
+
+        if (tipo && cantidad > 0) {
+            fetch(`/api/calcular-precio?tipo=${tipo}&cantidad=${cantidad}&familiar=${esFamiliar}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        resumenDiv.style.display = 'none';
+                        return;
+                    }
+
+                    let html = `
+                        <div class="row">
+                            <div class="col-6">Precio unitario:</div>
+                            <div class="col-6 text-end">${data.precio_unitario}€</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6">Cantidad:</div>
+                            <div class="col-6 text-end">${cantidad}</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6">Subtotal:</div>
+                            <div class="col-6 text-end">${data.precio_original}€</div>
+                        </div>
+                    `;
+
+                    if (data.descuento > 0) {
+                        html += `
+                            <div class="row text-success">
+                                <div class="col-6">Descuento familiar:</div>
+                                <div class="col-6 text-end">-${data.descuento.toFixed(2)}€</div>
+                            </div>
+                        `;
+                    }
+
+                    html += `
+                        <hr>
+                        <div class="row fw-bold">
+                            <div class="col-6">Total:</div>
+                            <div class="col-6 text-end">${data.precio_total.toFixed(2)}€</div>
+                        </div>
+                    `;
+
+                    detallesDiv.innerHTML = html;
+                    resumenDiv.style.display = 'block';
+                })
+                .catch(() => {
+                    resumenDiv.style.display = 'none';
+                });
+        } else {
+            resumenDiv.style.display = 'none';
+        }
+    }
+
+    // Validar alquiler familiar
+    function validarFamiliar() {
+        const cantidad = parseInt(cantidadInput.value) || 0;
+        if (familiarCheck.checked && (cantidad < 3 || cantidad > 5)) {
+            familiarCheck.checked = false;
+            alert('El alquiler familiar requiere entre 3 y 5 bicicletas');
+        }
+    }
+
+    tipoSelect.addEventListener('change', actualizarPrecio);
+    cantidadInput.addEventListener('input', () => {
+        validarFamiliar();
+        actualizarPrecio();
+    });
+    familiarCheck.addEventListener('change', () => {
+        validarFamiliar();
+        actualizarPrecio();
+    });
+});
+</script>
+{% endblock %}
